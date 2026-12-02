@@ -1,0 +1,12 @@
+{
+  "name": "Mis Esencias",
+  "short_name": "Esencias",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f3f8",
+  "theme_color": "#6d28d9",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
