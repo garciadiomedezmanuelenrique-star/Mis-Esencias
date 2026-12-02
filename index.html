@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#6d28d9">
+<title>Mis Esencias</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<style>
+  :root{--p:#6d28d9;--bg:#f4f3f8;--card:#fff;--txt:#1f2937;--mut:#6b7280;--ok:#059669;--bad:#dc2626;--bd:#e5e7eb;--sec:#e5e7eb;color-scheme:light}
+  [data-theme="dark"]{--bg:#0f0e17;--card:#1c1b29;--txt:#e8e8f0;--mut:#9ca3af;--ok:#34d399;--bad:#f87171;--bd:#33324a;--sec:#33324a;color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+  header{background:var(--p);color:#fff;padding:12px 16px;font-size:1.2rem;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+  header button{width:auto;background:rgba(255,255,255,.2);padding:6px 12px;font-size:1.1rem}
+  main{max-width:720px;margin:0 auto;padding:12px}
+  .card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  h2{margin:0 0 10px;font-size:1.05rem}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .stat{text-align:center;padding:10px 4px;border-radius:12px;background:var(--bg)}
+  .stat small{display:block;color:var(--mut);font-size:.75rem}
+  .stat b{font-size:1rem;word-break:break-word}
+  .in{color:var(--ok)}.out{color:var(--bad)}
+  .net{grid-column:1/-1;background:var(--p);color:#fff}
+  .net small{color:#ddd6fe}.net b{font-size:1.4rem}
+  form{display:grid;gap:8px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  input,select,button{font:inherit;padding:10px;border:1px solid var(--bd);border-radius:10px;width:100%;background:var(--card);color:var(--txt)}
+  button{background:var(--p);color:#fff;border:none;font-weight:600;cursor:pointer}
+  button.sec{background:var(--sec);color:var(--txt)}
+  button.sm{width:auto;padding:6px 10px;font-size:.8rem}
+  button.del{background:var(--bad);color:#fff}
+  .tabs{display:flex;gap:6px;margin-bottom:12px}
+  .tabs button{background:var(--sec);color:var(--txt);padding:10px 4px;font-size:.9rem}
+  .tabs button.on{background:var(--p);color:#fff}
+  .item{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--bd)}
+  .item:last-child{border:none}
+  .item .m{color:var(--mut);font-size:.8rem}
+  .item .v{font-weight:700;text-align:right}
+  .acts{display:flex;gap:6px;margin-top:6px;justify-content:flex-end;flex-wrap:wrap}
+  .empty{color:var(--mut);text-align:center;padding:16px}
+  .hint{color:var(--mut);font-size:.8rem;min-height:1em}
+  .real{grid-column:1/-1;text-align:left;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .real b{font-size:1.15rem;white-space:nowrap}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<header>
+  <span>🧴 Mis Esencias</span>
+  <button id="themeBtn" onclick="toggleTheme()" aria-label="Cambiar tema">🌙</button>
+</header>
+<main>
+
+  <section class="card">
+    <div class="grid3">
+      <div class="stat"><small>Ingresos</small><b class="in" id="tIn">$0</b></div>
+      <div class="stat"><small>Gastos/Retiros</small><b class="out" id="tOut">$0</b></div>
+      <div class="stat"><small>Ventas</small><b id="tCnt">0</b></div>
+      <div class="stat net"><small>Dinero disponible (ingresos − gastos/retiros)</small><b id="tNet">$0</b></div>
+      <div class="stat real">
+        <div><small>Ganancia real de ventas</small><small id="tRealNote"></small></div>
+        <b id="tReal">$0</b>
+      </div>
+    </div>
+  </section>
+
+  <div class="tabs">
+    <button id="tabV" class="on" onclick="tab('v')">Ventas</button>
+    <button id="tabP" onclick="tab('p')">Perfumes</button>
+    <button id="tabG" onclick="tab('g')">Gastos</button>
+  </div>
+
+  <!-- VENTAS -->
+  <div id="paneV">
+    <section class="card">
+      <h2 id="fvTitle">Nueva venta</h2>
+      <form id="fv" autocomplete="off">
+        <input id="vNom" list="dlPerfumes" placeholder="Perfume (escribe para buscar)" required oninput="onNombre()" onchange="onNombre()">
+        <div class="row">
+          <input id="vCant" type="number" min="0" step="any" placeholder="Cantidad (ml)" required oninput="autoValor()">
+          <input id="vVal" type="number" min="0" step="any" placeholder="Valor total $" required oninput="valManual=true">
+        </div>
+        <div class="hint" id="vHint"></div>
+        <input id="vFecha" type="datetime-local" class="hide">
+        <button type="submit" id="vBtn">Guardar venta</button>
+        <button type="button" class="sec hide" id="vCancel" onclick="resetV()">Cancelar edición</button>
+      </form>
+      <small style="color:var(--mut)">La fecha y hora se registran automáticamente.</small>
+    </section>
+
+    <section class="card">
+      <h2>Buscar ventas</h2>
+      <div class="row">
+        <input id="fNom" list="dlPerfumes" placeholder="Buscar perfume" oninput="render()">
+        <input id="fFecha" type="date" onchange="render()">
+      </div>
+      <button class="sec" style="margin-top:8px" onclick="fNom.value='';fFecha.value='';render()">Limpiar filtros</button>
+    </section>
+
+    <section class="card">
+      <h2>Historial de ventas <span id="fSum" style="font-weight:400;color:var(--mut);font-size:.85rem"></span></h2>
+      <div id="listV"></div>
+    </section>
+  </div>
+
+  <!-- PERFUMES -->
+  <div id="paneP" class="hide">
+    <section class="card">
+      <h2 id="fpTitle">Nuevo perfume</h2>
+      <form id="fp" autocomplete="off">
+        <input id="pNom" placeholder="Nombre del perfume" required>
+        <div class="row">
+          <input id="pCosto" type="number" min="0" step="any" placeholder="Costo por ml $ (lo que te cuesta)">
+          <input id="pPrecio" type="number" min="0" step="any" placeholder="Precio por ml $ (al que vendes)">
+        </div>
+        <input id="pStock" type="number" min="0" step="any" placeholder="Stock total en ml (opcional)">
+        <button type="submit" id="pBtn">Guardar perfume</button>
+        <button type="button" class="sec hide" id="pCancel" onclick="resetP()">Cancelar edición</button>
+      </form>
+      <small style="color:var(--mut)">Solo el nombre es obligatorio. Con el <b>costo por ml</b> la app calcula tu ganancia real; con el <b>precio por ml</b> calcula el valor de cada venta; con el <b>stock</b> descuenta cada venta (usa «Reponer» cuando llegue más).</small>
+    </section>
+    <section class="card">
+      <h2>🏆 Más vendidos</h2>
+      <div id="listTop"></div>
+    </section>
+    <section class="card">
+      <h2>Mis perfumes</h2>
+      <div id="listP"></div>
+    </section>
+  </div>
+
+  <!-- GASTOS -->
+  <div id="paneG" class="hide">
+    <section class="card">
+      <h2 id="fgTitle">Nuevo gasto o retiro</h2>
+      <form id="fg">
+        <select id="gTipo">
+          <option>Reinversión en mercancía</option>
+          <option>Uso personal</option>
+          <option>Gasto operativo</option>
+        </select>
+        <input id="gDesc" placeholder="Descripción (opcional)">
+        <input id="gVal" type="number" min="0" step="any" placeholder="Valor $" required>
+        <button type="submit" id="gBtn">Guardar</button>
+        <button type="button" class="sec hide" id="gCancel" onclick="resetG()">Cancelar edición</button>
+      </form>
+    </section>
+    <section class="card">
+      <h2>Historial de gastos y retiros</h2>
+      <div id="listG"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Respaldo de datos</h2>
+    <div class="row">
+      <button class="sec" onclick="exportar()">⬇️ Exportar</button>
+      <button class="sec" onclick="$('imp').click()">⬆️ Importar</button>
+    </div>
+    <input type="file" id="imp" accept=".json,application/json" class="hide" onchange="importar(event)">
+    <small style="color:var(--mut)">Exporta de vez en cuando para no perder tus datos.</small>
+  </section>
+
+</main>
+<datalist id="dlPerfumes"></datalist>
+
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'mis_esencias_simple_v1';
+let db = { ventas: [], gastos: [], perfumes: [] };
+try { db = Object.assign(db, JSON.parse(localStorage.getItem(KEY)) || {}); } catch(e){}
+let editV = null, editG = null, editP = null, valManual = false;
+
+const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+const money = n => '$' + Math.round(n).toLocaleString('es-CO');
+const num = n => (Math.round(n * 100) / 100).toLocaleString('es-CO');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const fmtDate = iso => new Date(iso).toLocaleString('es-CO', {dateStyle:'medium', timeStyle:'short'});
+const toLocalInput = iso => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,16); };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s).trim().toLowerCase();
+const optNum = id => { const v = parseFloat($(id).value); return isNaN(v) ? null : v; };
+
+/* ---------- TEMA ---------- */
+function setTheme(t){
+  document.documentElement.setAttribute('data-theme', t);
+  $('themeBtn').textContent = t === 'dark' ? '☀️' : '🌙';
+  document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#1c1b29' : '#6d28d9';
+  try { localStorage.setItem('mis_esencias_theme', t); } catch(e){}
+}
+function toggleTheme(){
+  setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+}
+(function(){
+  let t = null;
+  try { t = localStorage.getItem('mis_esencias_theme'); } catch(e){}
+  if(!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  setTheme(t);
+})();
+
+/* ---------- PESTAÑAS ---------- */
+function tab(t){
+  ['v','p','g'].forEach(k => {
+    $('pane' + k.toUpperCase()).classList.toggle('hide', k !== t);
+    $('tab' + k.toUpperCase()).classList.toggle('on', k === t);
+  });
+}
+
+/* ---------- PERFUMES ---------- */
+const buscarPerfume = nombre => db.perfumes.find(p => norm(p.nombre) === norm(nombre));
+
+function disponible(p, excluirVentaId){
+  if(p.stockMl == null) return null;
+  const vendido = db.ventas
+    .filter(v => v.id !== excluirVentaId && norm(v.nombre) === norm(p.nombre))
+    .reduce((s,v) => s + v.cantidad, 0);
+  return p.stockMl - vendido;
+}
+
+$('fp').addEventListener('submit', e => {
+  e.preventDefault();
+  const nombre = $('pNom').value.trim();
+  if(!nombre) return;
+  const dup = buscarPerfume(nombre);
+  if(dup && dup.id !== editP){ alert('Ya tienes un perfume con ese nombre.'); return; }
+  const data = { nombre, costoMl: optNum('pCosto'), precioMl: optNum('pPrecio'), stockMl: optNum('pStock') };
+  if(editP){
+    const p = db.perfumes.find(x => x.id === editP);
+    // si cambia el nombre, actualiza también las ventas anteriores
+    if(norm(p.nombre) !== norm(nombre) || p.nombre !== nombre){
+      db.ventas.forEach(v => { if(norm(v.nombre) === norm(p.nombre)) v.nombre = nombre; });
+    }
+    Object.assign(p, data);
+  } else {
+    db.perfumes.push({ id: uid(), ...data });
+  }
+  // las ventas anteriores de este perfume que no tenían costo lo reciben ahora
+  if(data.costoMl != null){
+    db.ventas.forEach(v => { if(v.costoMl == null && norm(v.nombre) === norm(nombre)) v.costoMl = data.costoMl; });
+  }
+  save(); resetP(); render();
+});
+
+function resetP(){
+  editP = null; $('fp').reset();
+  $('fpTitle').textContent = 'Nuevo perfume';
+  $('pBtn').textContent = 'Guardar perfume';
+  $('pCancel').classList.add('hide');
+}
+
+function editarPerfume(id){
+  const p = db.perfumes.find(x => x.id === id); if(!p) return;
+  editP = id;
+  $('pNom').value = p.nombre;
+  $('pCosto').value = p.costoMl ?? '';
+  $('pPrecio').value = p.precioMl ?? '';
+  $('pStock').value = p.stockMl ?? '';
+  $('fpTitle').textContent = 'Editar perfume';
+  $('pBtn').textContent = 'Guardar cambios';
+  $('pCancel').classList.remove('hide');
+  tab('p'); window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function borrarPerfume(id){
+  const p = db.perfumes.find(x => x.id === id); if(!p) return;
+  if(!confirm(`¿Quitar "${p.nombre}" de tu lista? Las ventas ya registradas no se borran.`)) return;
+  db.perfumes = db.perfumes.filter(x => x.id !== id);
+  if(editP === id) resetP();
+  save(); render();
+}
+
+function reponer(id){
+  const p = db.perfumes.find(x => x.id === id); if(!p) return;
+  const r = prompt(`¿Cuántos ml llegaron de "${p.nombre}"?`);
+  const n = parseFloat(String(r || '').replace(',', '.'));
+  if(isNaN(n) || n <= 0) return;
+  p.stockMl = (p.stockMl || 0) + n;
+  save(); render();
+}
+
+/* ---------- VENTAS ---------- */
+function onNombre(){
+  const p = buscarPerfume($('vNom').value);
+  const h = $('vHint');
+  if(!p){ h.textContent = ''; return; }
+  const d = disponible(p, editV);
+  const partes = [];
+  if(d != null) partes.push('Disponible: ' + num(d) + ' ml');
+  if(p.precioMl != null) partes.push(money(p.precioMl) + ' por ml');
+  h.textContent = partes.join(' · ');
+  autoValor();
+}
+
+function autoValor(){
+  const p = buscarPerfume($('vNom').value);
+  const c = parseFloat($('vCant').value);
+  if(p && p.precioMl != null && !isNaN(c) && !valManual){
+    $('vVal').value = Math.round(p.precioMl * c * 100) / 100;
+  }
+}
+
+$('fv').addEventListener('submit', e => {
+  e.preventDefault();
+  let nombre = $('vNom').value.trim();
+  const cantidad = parseFloat($('vCant').value);
+  const valor = parseFloat($('vVal').value);
+  if(!nombre || isNaN(cantidad) || isNaN(valor)) return;
+  const p = buscarPerfume(nombre);
+  if(p){
+    nombre = p.nombre; // usa el nombre exacto de tu lista
+    const d = disponible(p, editV);
+    if(d != null && cantidad > d && !confirm(`Solo tienes ${num(d)} ml de "${p.nombre}". ¿Registrar la venta igual?`)) return;
+  } else if(db.perfumes.length && !confirm(`"${nombre}" no está en tu lista de perfumes. ¿Guardar la venta igual?`)){
+    return;
+  }
+  if(editV){
+    const v = db.ventas.find(x => x.id === editV);
+    // si cambió el perfume (o la venta no tenía costo) toma el costo actual del perfume
+    if(norm(v.nombre) !== norm(nombre) || v.costoMl == null) v.costoMl = p ? (p.costoMl ?? null) : null;
+    v.nombre = nombre; v.cantidad = cantidad; v.valor = valor;
+    if($('vFecha').value) v.fecha = new Date($('vFecha').value).toISOString();
+  } else {
+    db.ventas.push({ id: uid(), fecha: new Date().toISOString(), nombre, cantidad, valor, costoMl: p ? (p.costoMl ?? null) : null });
+  }
+  save(); resetV(); render();
+});
+
+function resetV(){
+  editV = null; valManual = false; $('fv').reset();
+  $('fvTitle').textContent = 'Nueva venta';
+  $('vBtn').textContent = 'Guardar venta';
+  $('vCancel').classList.add('hide');
+  $('vFecha').classList.add('hide');
+  $('vHint').textContent = '';
+}
+
+function editarVenta(id){
+  const v = db.ventas.find(x => x.id === id); if(!v) return;
+  editV = id; valManual = true;
+  $('vNom').value = v.nombre; $('vCant').value = v.cantidad; $('vVal').value = v.valor;
+  $('vFecha').value = toLocalInput(v.fecha); $('vFecha').classList.remove('hide');
+  $('fvTitle').textContent = 'Editar venta';
+  $('vBtn').textContent = 'Guardar cambios';
+  $('vCancel').classList.remove('hide');
+  onNombre();
+  tab('v'); window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function borrarVenta(id){
+  const v = db.ventas.find(x => x.id === id); if(!v) return;
+  if(!confirm(`¿Borrar la venta de "${v.nombre}" por ${money(v.valor)}?`)) return;
+  db.ventas = db.ventas.filter(x => x.id !== id);
+  if(editV === id) resetV();
+  save(); render();
+}
+
+/* ---------- GASTOS ---------- */
+$('fg').addEventListener('submit', e => {
+  e.preventDefault();
+  const valor = parseFloat($('gVal').value);
+  if(isNaN(valor)) return;
+  const data = { tipo: $('gTipo').value, desc: $('gDesc').value.trim(), valor };
+  if(editG){
+    Object.assign(db.gastos.find(x => x.id === editG), data);
+  } else {
+    db.gastos.push({ id: uid(), fecha: new Date().toISOString(), ...data });
+  }
+  save(); resetG(); render();
+});
+
+function resetG(){
+  editG = null; $('fg').reset();
+  $('fgTitle').textContent = 'Nuevo gasto o retiro';
+  $('gBtn').textContent = 'Guardar';
+  $('gCancel').classList.add('hide');
+}
+
+function editarGasto(id){
+  const g = db.gastos.find(x => x.id === id); if(!g) return;
+  editG = id;
+  $('gTipo').value = g.tipo; $('gDesc').value = g.desc; $('gVal').value = g.valor;
+  $('fgTitle').textContent = 'Editar gasto o retiro';
+  $('gBtn').textContent = 'Guardar cambios';
+  $('gCancel').classList.remove('hide');
+  tab('g'); window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function borrarGasto(id){
+  const g = db.gastos.find(x => x.id === id); if(!g) return;
+  if(!confirm(`¿Borrar "${g.tipo}" por ${money(g.valor)}?`)) return;
+  db.gastos = db.gastos.filter(x => x.id !== id);
+  if(editG === id) resetG();
+  save(); render();
+}
+
+/* ---------- RENDER ---------- */
+function render(){
+  const ingresos = db.ventas.reduce((s,v) => s + v.valor, 0);
+  const egresos = db.gastos.reduce((s,g) => s + g.valor, 0);
+  $('tIn').textContent = money(ingresos);
+  $('tOut').textContent = money(egresos);
+  $('tCnt').textContent = db.ventas.length;
+  $('tNet').textContent = money(ingresos - egresos);
+
+  // ganancia real = lo que vendiste menos lo que te costó ese perfume
+  const conCosto = db.ventas.filter(v => v.costoMl != null);
+  const sinCosto = db.ventas.length - conCosto.length;
+  const real = conCosto.reduce((s,v) => s + v.valor - v.costoMl * v.cantidad, 0);
+  $('tReal').textContent = money(real);
+  $('tReal').className = real < 0 ? 'out' : 'in';
+  $('tRealNote').textContent = sinCosto
+    ? `${sinCosto} venta(s) sin costo no se cuentan`
+    : 'Ventas menos el costo del perfume';
+
+  // lista para autocompletar
+  $('dlPerfumes').innerHTML = [...db.perfumes]
+    .sort((a,b) => a.nombre.localeCompare(b.nombre))
+    .map(p => `<option value="${esc(p.nombre)}"></option>`).join('');
+
+  // perfumes
+  const perf = [...db.perfumes].sort((a,b) => a.nombre.localeCompare(b.nombre));
+  $('listP').innerHTML = perf.length ? perf.map(p => {
+    const d = disponible(p);
+    const stockTxt = d == null ? 'Sin control de stock'
+      : `<span class="${d <= 0 ? 'out' : ''}">Disponible: ${num(d)} ml${d <= 0 ? ' (agotado)' : ''}</span>`;
+    return `<div class="item"><div style="flex:1">
+      <div><b>${esc(p.nombre)}</b></div>
+      <div class="m">${stockTxt}${p.costoMl != null ? ' · Costo ' + money(p.costoMl) + '/ml' : ''}${p.precioMl != null ? ' · Precio ' + money(p.precioMl) + '/ml' : ''}${p.costoMl != null && p.precioMl != null ? ` · <span class="${p.precioMl - p.costoMl < 0 ? 'out' : 'in'}">Ganas ${money(p.precioMl - p.costoMl)}/ml</span>` : ''}</div>
+      <div class="acts">
+        ${p.stockMl != null ? `<button class="sm" onclick="reponer('${p.id}')">➕ Reponer</button>` : ''}
+        <button class="sm sec" onclick="editarPerfume('${p.id}')">✏️ Editar</button>
+        <button class="sm del" onclick="borrarPerfume('${p.id}')">🗑️ Quitar</button>
+      </div></div></div>`;
+  }).join('') : '<div class="empty">Aún no has agregado perfumes</div>';
+
+  // más vendidos (top 5 por ml)
+  const grupos = {};
+  db.ventas.forEach(v => {
+    const k = norm(v.nombre);
+    const o = grupos[k] || (grupos[k] = { nombre: v.nombre, ml: 0, n: 0, valor: 0, gan: 0, conCosto: 0 });
+    o.ml += v.cantidad; o.n++; o.valor += v.valor;
+    if(v.costoMl != null){ o.gan += v.valor - v.costoMl * v.cantidad; o.conCosto++; }
+  });
+  const top = Object.values(grupos).sort((a,b) => b.ml - a.ml).slice(0,5);
+  $('listTop').innerHTML = top.length ? top.map((o,i) => `
+    <div class="item"><div style="flex:1">
+      <div><b>${i+1}. ${esc(o.nombre)}</b></div>
+      <div class="m">${num(o.ml)} ml · ${o.n} venta(s) · Vendido ${money(o.valor)}</div></div>
+      <div class="v">${o.conCosto
+        ? `<span class="${o.gan < 0 ? 'out' : 'in'}">${money(o.gan)}</span><div class="m">ganancia</div>`
+        : '<span class="m">Sin costo</span>'}</div></div>`).join('')
+    : '<div class="empty">Aún no hay ventas</div>';
+
+  // ventas con filtros
+  const q = norm($('fNom').value);
+  const f = $('fFecha').value;
+  const ventas = db.ventas
+    .filter(v => !q || norm(v.nombre).includes(q))
+    .filter(v => !f || toLocalInput(v.fecha).slice(0,10) === f)
+    .sort((a,b) => b.fecha.localeCompare(a.fecha));
+  const filtrado = q || f;
+  $('fSum').textContent = filtrado ? `· ${ventas.length} resultado(s) · ${money(ventas.reduce((s,v)=>s+v.valor,0))}` : '';
+
+  $('listV').innerHTML = ventas.length ? ventas.map(v => `
+    <div class="item"><div style="flex:1">
+      <div><b>${esc(v.nombre)}</b> · ${num(v.cantidad)} ml</div>
+      <div class="m">${fmtDate(v.fecha)}${v.costoMl != null ? ' · Ganancia ' + money(v.valor - v.costoMl * v.cantidad) : ''}</div>
+      <div class="acts">
+        <button class="sm sec" onclick="editarVenta('${v.id}')">✏️ Editar</button>
+        <button class="sm del" onclick="borrarVenta('${v.id}')">🗑️ Borrar</button>
+      </div></div>
+      <div class="v in">${money(v.valor)}</div></div>`).join('')
+    : `<div class="empty">${filtrado ? 'Sin resultados' : 'Aún no hay ventas'}</div>`;
+
+  // gastos
+  const gastos = [...db.gastos].sort((a,b) => b.fecha.localeCompare(a.fecha));
+  $('listG').innerHTML = gastos.length ? gastos.map(g => `
+    <div class="item"><div style="flex:1">
+      <div><b>${esc(g.tipo)}</b>${g.desc ? ' · ' + esc(g.desc) : ''}</div>
+      <div class="m">${fmtDate(g.fecha)}</div>
+      <div class="acts">
+        <button class="sm sec" onclick="editarGasto('${g.id}')">✏️ Editar</button>
+        <button class="sm del" onclick="borrarGasto('${g.id}')">🗑️ Borrar</button>
+      </div></div>
+      <div class="v out">-${money(g.valor)}</div></div>`).join('')
+    : '<div class="empty">Aún no hay gastos ni retiros</div>';
+}
+
+/* ---------- RESPALDO ---------- */
+function exportar(){
+  const blob = new Blob([JSON.stringify(db, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'mis-esencias-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function importar(e){
+  const file = e.target.files[0]; if(!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if(!Array.isArray(d.ventas) || !Array.isArray(d.gastos)) throw 0;
+      if(!confirm('Esto reemplazará los datos actuales por los del respaldo. ¿Continuar?')) return;
+      db = { ventas: d.ventas, gastos: d.gastos, perfumes: Array.isArray(d.perfumes) ? d.perfumes : [] };
+      save(); resetV(); resetG(); resetP(); render();
+      alert('Datos importados correctamente.');
+    } catch(err){ alert('El archivo no es un respaldo válido.'); }
+    e.target.value = '';
+  };
+  r.readAsText(file);
+}
+
+/* ---------- SIN INTERNET ---------- */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+
+render();
+</script>
+</body>
+</html>
